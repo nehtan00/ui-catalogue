@@ -21,7 +21,10 @@ sync() {
     # Refresh at most once a day; a failed refresh keeps the cached copy.
     stamp="$UIC_DIR/.git/FETCH_HEAD"
     if [ ! -f "$stamp" ] || [ -n "$(find "$stamp" -mmin +1440 2>/dev/null)" ]; then
-      git -C "$UIC_DIR" pull --quiet --depth 1 --rebase=false 2>/dev/null || git -C "$UIC_DIR" fetch --quiet --depth 1 2>/dev/null || true
+      # The cache is read-only, so jump straight to the latest commit (a shallow pull can't merge).
+      if git -C "$UIC_DIR" fetch --quiet --depth 1 origin main 2>/dev/null; then
+        git -C "$UIC_DIR" reset --quiet --hard FETCH_HEAD
+      fi
     fi
   fi
   echo "$UIC_DIR"
